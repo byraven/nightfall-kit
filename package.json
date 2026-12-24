@@ -1,9 +1,9 @@
 {
   "name": "nightfall-kit",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A blizzard film rendered entirely from code: Three.js, a C++ light baker, Blender-built models.",
+  "description": "An engine for first-person disaster films made entirely from code: any place, any weather, one big event.",
   "dependencies": {
     "three": "0.187.0"
   }

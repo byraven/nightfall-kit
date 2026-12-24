@@ -1,0 +1,40 @@
+// EXAMPLE FILM · set.js: what stands there and what comes loose. M is the engine; see REFERENCE.md for all of it.
+import {T,V,mat,glowing,merge,bar,tube,boards,drum,crate,wire,lantern} from '../../engine/kit.js'
+import {rng} from '../../engine/time.mjs'
+import {CUE} from './script.mjs'
+export function build(M){
+ const oak=mat('wood',0x8a7256,.88),dark=mat('wood',0x5c4936,.9),tar=mat('wood',0x3a2e25,.9),tin=mat('sheet',0x9a9a94,.46,.72),iron=mat('metal',0x4c4a47,.55,.8),railM=mat('metal',0x5d5048,.42,.85),green=mat('paint',0x3f5a4a,.55,.15),black=mat('plain',0x14130f,.6),R=rng(12)
+ // ---- platform: boards across, kerb, posts under it
+ M.add(merge(boards({o:[-3.18,.514,-14.2],run:[4.18,0,0],step:[0,0,1],count:128,width:.141,seed:4,ragged:.035}),oak))
+ const under=[bar([.94,.40,-14.2],[.94,.40,4.6],.09,.20),bar([-3.1,.40,-14.2],[-3.1,.40,4.6],.09,.20)];for(let z=-14;z<=4.6;z+=1.86)under.push(bar([.94,0,z],[.94,.40,z],.16,.16),bar([-3.1,0,z],[-3.1,.40,z],.16,.16));M.add(merge(under,tar))
+ // ---- porch: posts, beam, rafters, tin. The three nearest bays are not nailed as well as they look.
+ const top=z=>[-.8,2.80,z],posts=[-12.2,-9.7,-7.2,-4.7],frame=[];for(const z of posts.slice(0,3))frame.push(bar([-.8,.52,z],top(z),.115,.115),bar([-.8,2.35,z],[-1.25,2.78,z],.07,.07),bar([-.8,2.35,z],[-.8,2.78,z+.42],.07,.07))
+ frame.push(bar([-.8,2.86,-12.4],[-.8,2.86,-6.0],.11,.15),bar([-3.15,3.06,-12.4],[-3.15,3.06,-4.4],.08,.13));for(let z=-12.3;z<-6.2;z+=.82)frame.push(bar([-3.2,3.06,z],[-.55,2.90,z],.055,.10));M.add(merge(frame,dark))
+ for(const z of [-5.95,-5.15,-4.5])M.add(merge([bar([-3.2,3.06,z],[-2.2,3.0,z],.055,.10)],dark))
+ const roof=new T.Vector3(1,-.06,0).normalize().toArray(),lay=(z,t)=>M.sheet({at:[-3.24,3.135,z],along:roof,up:[0,1,0],length:2.78,width:.96,material:tin,seed:Math.round(z*-10),rattle:t-1.6,slip:t-.75,go:t,kick:[1.8,2.6,1.2],twist:[0,1.2,0],skip:['house','porch'],free:.6})
+ ;[-4.88,-5.78,-6.68,-7.58].forEach((z,i)=>lay(z,[CUE.sheet[1],CUE.sheet[0],CUE.sheet[2],CUE.sheet[3]][i]))
+ for(let z=-8.48;z>-12.3;z-=.90){const g=new T.PlaneGeometry(2.78,.96,2,100).rotateX(-Math.PI/2);for(let i=0,p=g.attributes.position;i<p.count;i++)p.setY(i,.009*Math.sin(p.getZ(i)/.076*6.2832));g.computeVertexNormals();const o=new T.Mesh(g,Object.assign(tin.clone(),{side:T.DoubleSide,userData:{finish:'sheet'}}));o.position.set(-1.86,3.05+(R()-.5)*.012,z);o.rotation.z=-.06;M.add(o)}
+ M.beam({a:[-.8,.52,-4.7],b:top(-4.7),w:.115,d:.115,cut:.52,bend:CUE.post-.75,go:CUE.post,material:dark,seed:5,ragged:.42,lean:[.55,0,.85],kick:[1.2,.9,1.6],twist:[.5,0,-.6],skip:['deck','porch'],free:.12})
+ M.beam({a:[-.8,2.86,-6.0],b:[-.8,2.86,-4.4],w:.11,d:.15,cut:.22,bend:CUE.post-.5,go:CUE.post+.10,material:dark,seed:9,ragged:.30,lean:[.3,-1,.2],kick:[1.0,1.6,1.4],twist:[1,.6,0],skip:['porch'],free:.4})
+ // ---- the house: frames, door, warm glass
+ const wood=[],glass=M.glow(glowing(0xff9c46,1.15),'lamps');for(const [a,b] of [[-11,-9.8],[-6.7,-5.5]]){const y0=1.4,y1=2.55,m=(a+b)/2;for(const z of [a+.035,b-.035,m])wood.push(bar([-3.27,y0,z],[-3.27,y1,z],z===m?.035:.07,.07));for(const y of [y0+.03,(y0+y1)/2+.1,y1-.03])wood.push(bar([-3.27,y,a],[-3.27,y,b],.07,y>y0+.1&&y<y1-.1?.035:.06));wood.push(bar([-3.17,y0-.02,a-.08],[-3.17,y0-.02,b+.08],.14,.045));const g=new T.Mesh(new T.PlaneGeometry(b-a,y1-y0),glass);g.rotation.y=Math.PI/2;g.position.set(-3.33,(y0+y1)/2,m);g.userData.airy=true;M.world.add(g)}
+ wood.push(bar([-3.2,.52,-8.76],[-3.2,2.65,-8.76],.08,.10),bar([-3.2,.52,-7.74],[-3.2,2.65,-7.74],.08,.10),bar([-3.2,2.62,-8.8],[-3.2,2.62,-7.7],.10,.08));M.add(merge(wood,green));M.add(merge(boards({o:[-3.33,.54,-8.72],run:[0,2.06,0],step:[0,0,1],count:7,width:.133,thick:.035,up:[1,0,0],seed:8,ragged:0}),green))
+ // ---- lamps, fire, freight
+ lantern(M,[-1.7,2.88,-6.1],{shade:green,seed:1});lantern(M,[-1.7,2.88,-10.4],{shade:green,seed:4});M.add(merge([bar([-3.2,2.90,-10.4],[-.8,2.88,-10.4],.05,.06),bar([-3.2,2.90,-6.1],[-.8,2.88,-6.1],.05,.06)],dark))
+ M.add(drum({at:[-2.9,.53,-2.2],m:mat('metal',0x6a3b26,.75,.5)}));M.fire({p:[-2.9,1.28,-2.2],height:1.0,radius:.24,group:'fire',embers:240})
+ M.add(crate({at:[-2.5,.53,-.35],size:[.82,.52,.6],yaw:.12,m:oak,seed:3}),crate({at:[-2.42,1.07,-.28],size:[.6,.4,.46],yaw:-.25,m:dark,seed:6}),crate({at:[-2.6,.53,.62],size:[.62,.6,.55],yaw:-.1,m:dark,seed:9}))
+ M.add(merge([bar([-2.95,.98,-9.55],[-2.95,.98,-7.0].map((v,i)=>i===2?-8.95:v),.36,.045),bar([-2.95,.53,-9.5],[-2.95,.96,-9.5],.30,.05),bar([-2.95,.53,-9.0],[-2.95,.96,-9.0],.30,.05)],oak))
+ // ---- the name board: hangs from two hooks, loses one, then the other
+ {const c=document.createElement('canvas');c.width=1024;c.height=232;const x=c.getContext('2d');x.fillStyle='#d8cdb2';x.fillRect(0,0,1024,232);x.strokeStyle='#22302a';x.lineWidth=12;x.strokeRect(16,16,992,200);x.fillStyle='#22302a';x.font='700 138px "Helvetica Neue",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('SIDING  9',512,122);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
+  const g=new T.Group(),face=mat('paint',0xffffff,.6);face.map=t;g.add(new T.Mesh(new T.BoxGeometry(1.9,.43,.035,24,8,1),dark));for(const s of [1,-1]){const f=new T.Mesh(new T.PlaneGeometry(1.88,.41,30,10),face);f.position.z=s*.0195;if(s<0)f.rotation.y=Math.PI;g.add(f)}g.position.set(.02,2.52,-8.0);for(const o of g.children)o.castShadow=o.receiveShadow=true
+  M.add(merge([bar([-.8,2.86,-8.0],[1.05,2.86,-8.0],.08,.10),tube([-.75,2.80,-8.0],[-.75,2.73,-8.0],.006),tube([.8,2.80,-8.0],[.8,2.73,-8.0],.006),bar([1.0,.5,-8.0],[1.0,2.9,-8.0],.10,.10)],dark))
+  M.piece(g,{h:[.8,2.75,-8],ax:[.35,.5,1],rattle:.6,slip:CUE.sign-.8,go:CUE.sign,angle:.95,kick:[-.3,2.4,2.2],twist:[1.6,.6,.5],drag:.05,area:[.4,.4,1],dent:0,sound:'timber',skip:['deck'],free:.2})
+  M.burst.spark.push([CUE.sign,.8,2.75,-8,.2,.3,.6,26,2.4])}
+ // ---- the line: rails with a real section, sleepers, poles, wire, water tower
+ const sec=new T.Shape();[[-.065,0],[.065,0],[.065,.012],[.012,.030],[.009,.105],[.035,.118],[.035,.148],[-.035,.148],[-.035,.118],[-.009,.105],[-.012,.030],[-.065,.012]].forEach((p,i)=>i?sec.lineTo(...p):sec.moveTo(...p));const rails=[2.23,3.67].map(x=>new T.ExtrudeGeometry(sec,{depth:120,bevelEnabled:false}).translate(x,.09,-90));M.add(merge(rails,railM))
+ const sl=[];for(let z=-60;z<22;z+=.62){const a=(R()-.5)*.05;sl.push(bar([1.72+R()*.06,.03+R()*.02,z-a],[4.18+R()*.06,.03+R()*.02,z+a],.23,.14,.012))}M.add(merge(sl,tar))
+ const poles=[],tops=[];for(const z of [8,-6,-22,-40,-60]){poles.push(tube([5.25,-.2,z],[5.25+(R()-.5)*.2,7.4,z],.13,.09),bar([4.5,6.9,z],[6.0,6.95,z],.10,.10),bar([4.7,6.3,z],[5.8,6.3,z],.09,.09));tops.push(z);for(const x of [4.6,5.9])poles.push(tube([x,6.95,z],[x,7.08,z],.03,.022))}M.add(merge(poles,tar))
+ for(let i=0;i<tops.length-1;i++)for(const x of [4.6,5.9])wire(M,[x,7.05,tops[i]],[x,7.05,tops[i+1]],{sag:.55,r:.008,m:black,swing:.35,seed:i*3+x})
+ {const X=8.2,Z=-19,leg=[],ring=[];for(const a of [0,1,2,3]){const c=Math.cos(a*1.5708+.785),s=Math.sin(a*1.5708+.785),n=Math.cos((a+1)*1.5708+.785),m=Math.sin((a+1)*1.5708+.785);leg.push(bar([X+c*2.3,-.1,Z+s*2.3],[X+c*1.6,5.6,Z+s*1.6],.22,.22),bar([X+c*2.1,1.4,Z+s*2.1],[X+n*1.75,4.4,Z+m*1.75],.07,.12),bar([X+n*2.1,1.4,Z+m*2.1],[X+c*1.75,4.4,Z+s*1.75],.07,.12),bar([X+c*1.75,4.5,Z+s*1.75],[X+n*1.75,4.5,Z+m*1.75],.10,.18))}for(let i=0;i<11;i++)leg.push(bar([X-2.0,5.68,Z-2+i*.4],[X+2.0,5.68,Z-2+i*.4],.3,.10));M.add(merge(leg,dark))
+  const st=[];for(let i=0;i<44;i++){const a=i/44*6.2832;st.push(bar([X+Math.cos(a)*1.72,5.75,Z+Math.sin(a)*1.72],[X+Math.cos(a)*1.64,8.55,Z+Math.sin(a)*1.64],.244,.05,.008,[Math.cos(a),0,Math.sin(a)]))}M.add(merge(st,oak));for(const y of [6.0,6.6,7.3,8.2])ring.push(new T.TorusGeometry(1.755-(y-5.75)*.028,.016,8,72).rotateX(Math.PI/2).translate(X,y,Z));M.add(merge(ring,iron));M.add(merge([new T.ConeGeometry(2.0,.9,44,1).translate(X,9.0,Z)],Object.assign(tin.clone(),{userData:{finish:'sheet'}})));M.add(merge([tube([X-1.2,5.7,Z+1],[X-2.6,4.3,Z+1.4],.09),tube([X-2.6,4.3,Z+1.4],[X-3.4,2.9,Z+1.5],.10,.12)],iron))}
+}
